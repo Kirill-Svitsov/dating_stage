@@ -1,0 +1,54 @@
+services:
+  postgres_test:
+    image: postgres:15-alpine
+    container_name: dating_postgres_test
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: dating_db_test
+    ports:
+      - "5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - test_net
+
+  redis_test:
+    image: redis:7-alpine
+    container_name: dating_redis_test
+    ports:
+      - "6378:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - test_net
+
+  test_runner:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.test
+    container_name: dating_test_runner
+    depends_on:
+      postgres_test:
+        condition: service_healthy
+      redis_test:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+asyncpg://postgres:postgres@postgres_test:5432/dating_db_test
+      REDIS_URL: redis://redis_test:6379/0
+      TESTING: "true"
+    volumes:
+      - ../:/app
+    command: pytest tests/ -v --tb=short
+    networks:
+      - test_net
+
+networks:
+  test_net:
+    driver: bridge

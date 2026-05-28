@@ -1,0 +1,10 @@
+{
+  "allow_anonymous_connect_without_token": true,
+  "token_hmac_secret_key": "simpletest123",
+  "api_key": "test_api_key",
+  "allowed_origins": ["*"],
+  "log_level": "trace",
+  "engine": "redis",
+  "redis_address": "redis://redis:6379",
+  "port": 8000
+}
